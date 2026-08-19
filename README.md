@@ -3,9 +3,9 @@
 **Luminal Virtual Gamepad Bus** — a Windows kernel-mode bus driver that emulates
 Xbox 360 and DualShock 4 controllers, maintained by the NortheBridge Foundation.
 
-> **Status: alpha, not yet buildable in CI.** The source has been forked and
-> rebranded, but it has not been compiled against a current WDK yet. See
-> [Current state](#current-state) for exactly what has and has not been done.
+> **Status: alpha. Builds and produces a driver package; not yet signed or
+> loaded on a machine.** See [Current state](#current-state) for exactly what
+> has and has not been done.
 
 ## Lineage
 
@@ -82,28 +82,36 @@ than pulled from a client SDK submodule. The bus defines its own protocol.
 
 ## Current state
 
+`scripts\build-driver.cmd` produces an unsigned x64 driver package —
+`LuminalVGBus.sys`, `LuminalVGBus.inf`, `luminalvgbus.cat` — against
+WDK 10.0.28000.0. Verified 2026-08-19.
+
 Done:
 
 - Forked from ViGEmBus `master` (1.22.0, the final release) and fully rebranded.
 - Fresh device interface and WPP trace GUIDs.
 - Shared contract headers vendored into `include/`.
+- Retargeted from upstream's pinned WDK 10.0.19041.0 to 10.0.28000.0, and
+  dropped a `POOL_ZERO_DOWN_LEVEL_SUPPORT` definition that the modern kit now
+  provides itself.
 - KMDF co-installer sections removed from the INF — co-installers are deprecated
   and the `WdfCoInstaller` redistributable no longer ships in current WDKs.
 - x86 target dropped: Windows 10 is end-of-life and Windows 11 has no x86
   edition, so an x86 build would be dead weight to compile and sign.
 - Version resource reset to 0.1.0.0, retaining the upstream copyright notice
   alongside ours as BSD-3-Clause requires.
+- Build recipe captured in `scripts/build-driver.cmd`, including several
+  non-obvious eWDK/MSBuild workarounds documented in
+  [docs/BUILDING.md](docs/BUILDING.md).
 
 Not done yet:
 
-- **Never compiled.** No WDK was available on the machine where the fork was
-  prepared. The `WindowsTargetPlatformVersion` is still upstream's pinned
-  `10.0.19041.0` and will need retargeting.
-- DMF (Microsoft's Driver Module Framework) is still a dependency — roughly 60
-  call sites, shallow usage. It is not vendored here yet.
+- **Never signed and never loaded.** The driver has not run on a machine, so
+  nothing about its runtime behaviour is verified. Signing needs an EV
+  certificate — see [docs/SIGNING.md](docs/SIGNING.md).
+- **ARM64 is not built.** The INF declares it; the build script only does x64.
+- DMF is still a dependency — roughly 60 call sites, shallow usage.
 - No CI, no test app, no client library.
-
-See [docs/BUILDING.md](docs/BUILDING.md) and [docs/SIGNING.md](docs/SIGNING.md).
 
 ## License
 
